@@ -1,22 +1,24 @@
 # Hexora Application Stack
 
-The backend contains the API gateway and health service as independently
-buildable and deployable Node.js/TypeScript monoliths. Each owns its HTTP
-endpoints and runtime; they communicate through Kafka rather than calling one
-another over HTTP. Docker and Nginx configuration lives at the backend root.
+The backend contains independently buildable and deployable Node.js/TypeScript
+services. The API gateway publishes events through Kafka; user profiles and
+knowledge documents are stored in Supabase and accessed with Supabase Auth
+tokens.
 
 ## Run with Docker Compose
 
-Requires Docker Compose. Run this command from `hexora-backend`:
+Requires Docker Compose. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in
+`hexora-backend/.env` using `.env.example`, then apply `supabase/schema.sql` to
+your Supabase project. Run this command from `hexora-backend`:
 
 ```sh
 docker compose up --build
 ```
 
-Open `http://localhost:8080`. Nginx builds and serves the frontend, and is the
-only application service exposed to the host. It routes all `/api/` requests
-to the API gateway. Kafka is available on host port `9094` for local tools and
-on `kafka:9092` to services inside the Compose network.
+Open `http://localhost:8080`. Nginx builds and serves the frontend and routes
+API calls to the relevant backend service. Kafka is available on host port
+`9094` for local tools and on `kafka:9092` to services inside the Compose
+network.
 
 ## Run locally
 
@@ -34,15 +36,24 @@ npm install
 npm run dev
 ```
 
+For the Supabase-backed services, copy each service's `.env.example` to `.env`,
+fill in the same Supabase project URL and anon key, then run `npm install` and
+`npm run dev` from `user-management` or `knowledge-base`.
+
 ## Services
 
 - `nginx` builds the Vite app from `hexora-frontend`, serves its static files,
-  using `Dockerfile.nginx` and `nginx.conf`, and proxies `/api/` to the gateway.
-- `api-gateway` owns the public backend API, its own `GET /health` and
-  `GET /api/health` endpoints, and validated event publishing at
-  `POST /api/events`.
+  using `Dockerfile.nginx` and `nginx.conf`. It routes `/api/users/` and
+  `/api/knowledge/` to their services and other `/api/` requests to the gateway.
+- `api-gateway` owns its `GET /health` and `GET /api/health` endpoints and
+  validated event publishing at `POST /api/events`.
 - `health-service` owns its `GET /health` endpoint and consumes events from
   Kafka's `hexora.events` topic. It can run independently of the API gateway.
+- `user-management` owns self-service profile reads and updates at
+  `/api/users/me`. It verifies Supabase Auth tokens and relies on database RLS.
+- `knowledge-base` owns owner-scoped text document CRUD at
+  `/api/knowledge/documents`. It verifies Supabase Auth tokens and relies on
+  database RLS.
 - `kafka-init` creates the configured event topic before either backend
   service starts, using the `kafka.init` script.
 - `kafka` is a single-node KRaft broker with persistent local data, configured
@@ -55,6 +66,7 @@ Kafka topic data and consumer offsets are stored in the Docker volume
 intend to delete that data.
 
 Each service has its own package manifest, TypeScript config, environment
-example, and Dockerfile. The services can be built and run independently; Kafka
-is their shared event transport. See the service READMEs for local
-configuration.
+example, and Dockerfile. Supabase-backed services use only the project's anon
+key; do not provide a service-role key. Run `supabase/schema.sql` in the
+Supabase SQL editor to create the tables and owner-only RLS policies. See each
+service README for local configuration and endpoint details.
