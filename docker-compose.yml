@@ -80,6 +80,46 @@ services:
         - "fetch('http://127.0.0.1:3001/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
     restart: unless-stopped
 
+  user-management:
+    container_name: user-management
+    image: user-management
+    build:
+      context: ./user-management
+    environment:
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:8080}
+      HOST: 0.0.0.0
+      PORT: 3002
+      SUPABASE_URL: ${SUPABASE_URL:?Set SUPABASE_URL in hexora-backend/.env}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?Set SUPABASE_ANON_KEY in hexora-backend/.env}
+    healthcheck:
+      <<: *healthcheck-defaults
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3002/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+    restart: unless-stopped
+
+  knowledge-base:
+    container_name: knowledge-base
+    image: knowledge-base
+    build:
+      context: ./knowledge-base
+    environment:
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:8080}
+      HOST: 0.0.0.0
+      PORT: 3003
+      SUPABASE_URL: ${SUPABASE_URL:?Set SUPABASE_URL in hexora-backend/.env}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?Set SUPABASE_ANON_KEY in hexora-backend/.env}
+    healthcheck:
+      <<: *healthcheck-defaults
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3003/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+    restart: unless-stopped
+
   api-gateway:
     container_name: api-gateway
     image: api-gateway
@@ -111,6 +151,10 @@ services:
       dockerfile: hexora-backend/Dockerfile.nginx
     depends_on:
       api-gateway:
+        condition: service_healthy
+      user-management:
+        condition: service_healthy
+      knowledge-base:
         condition: service_healthy
     ports:
       - "${WEB_PORT:-8080}:80"
