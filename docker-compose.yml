@@ -89,8 +89,6 @@ services:
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:8080}
       HOST: 0.0.0.0
       PORT: 3002
-      SUPABASE_URL: ${SUPABASE_URL:?Set SUPABASE_URL in hexora-backend/.env}
-      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?Set SUPABASE_ANON_KEY in hexora-backend/.env}
     healthcheck:
       <<: *healthcheck-defaults
       test:
