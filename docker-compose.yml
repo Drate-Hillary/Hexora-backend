@@ -101,14 +101,16 @@ services:
   knowledge-base:
     container_name: knowledge-base
     image: knowledge-base
+    profiles:
+      - supabase
     build:
       context: ./knowledge-base
     environment:
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:8080}
       HOST: 0.0.0.0
       PORT: 3003
-      SUPABASE_URL: ${SUPABASE_URL:?Set SUPABASE_URL in hexora-backend/.env}
-      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?Set SUPABASE_ANON_KEY in hexora-backend/.env}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
     healthcheck:
       <<: *healthcheck-defaults
       test:
@@ -151,8 +153,6 @@ services:
       api-gateway:
         condition: service_healthy
       user-management:
-        condition: service_healthy
-      knowledge-base:
         condition: service_healthy
     ports:
       - "${WEB_PORT:-8080}:80"

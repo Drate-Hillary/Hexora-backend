@@ -7,9 +7,7 @@ API is disabled and does not connect to Supabase.
 
 ## Run with Docker Compose
 
-Requires Docker Compose. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in
-`hexora-backend/.env` using `.env.example`, then apply `supabase/schema.sql` to
-your Supabase project. Run this command from `hexora-backend`:
+Requires Docker Compose. Run this command from `hexora-backend`:
 
 ```sh
 docker compose up --build
@@ -18,7 +16,11 @@ docker compose up --build
 Open `http://localhost:8080`. Nginx builds and serves the frontend and routes
 API calls to the relevant backend service. Kafka is available on host port
 `9094` for local tools and on `kafka:9092` to services inside the Compose
-network.
+network. The knowledge-base API is unavailable until its service is enabled.
+The knowledge-base service is disabled by default; to enable it after
+configuring Supabase, set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in
+`hexora-backend/.env`, apply `supabase/schema.sql` to your Supabase project, and
+run `docker compose --profile supabase up --build`.
 
 ## Run locally
 
@@ -51,9 +53,9 @@ project URL and anon key, then run `npm install` and `npm run dev`. The
   Kafka's `hexora.events` topic. It can run independently of the API gateway.
 - `user-management` keeps `/health` available; profile reads and updates at
   `/api/users/me` return `503 Service Unavailable` while the API is disabled.
-- `knowledge-base` owns owner-scoped text document CRUD at
-  `/api/knowledge/documents`. It verifies Supabase Auth tokens and relies on
-  database RLS.
+- `knowledge-base` (optional `supabase` profile) owns owner-scoped text
+  document CRUD at `/api/knowledge/documents`. It verifies Supabase Auth tokens
+  and relies on database RLS.
 - `kafka-init` creates the configured event topic before either backend
   service starts, using the `kafka.init` script.
 - `kafka` is a single-node KRaft broker with persistent local data, configured
